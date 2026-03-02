@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNO! - Web Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cabin:ital,wght@0,400;0,700;1,700&display=swap"
+        rel="stylesheet">
+    <style>
+:root {
+    --uno-red: #ff3b3b;
+    --uno-yellow: #ffcc00;
+    --uno-green: #32cd32;
+    --uno-blue: #1e90ff;
+    --uno-black: #2c3e50;
+    --uno-white: #ffffff;
+    --card-width: 110px;
+    --card-height: 165px;
+    --bg-color: #0f2027;
+    --table-color: #203a43;
+    --table-light: #2c5364;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Cabin', sans-serif;
+}
+
+body {
+    background: linear-gradient(to right, var(--bg-color), var(--table-color), var(--table-light));
+    color: var(--uno-white);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.screen {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at center, rgba(32, 58, 67, 0.95) 0%, rgba(15, 32, 39, 0.98) 100%);
+    transition: opacity 0.5s ease;
+    z-index: 10;
+}
+
+#game-screen {
+    background: none;
+    z-index: 1;
+}
+
+.hidden {
+    opacity: 0 !important;
+    pointer-events: none;
+    z-index: -1 !important;
+}
+
+.logo h1 {
+    font-size: 10rem;
+    color: var(--uno-yellow);
+    text-shadow: 6px 6px 0 var(--uno-red), -6px -6px 0 var(--uno-blue), 6px -6px 0 var(--uno-green), -6px 6px 0 var(--uno-black);
+    transform: rotate(-10deg);
+    margin-bottom: 3rem;
+    font-style: italic;
+    letter-spacing: -5px;
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0% {
+        transform: rotate(-10deg) translateY(0px);
+    }
+
+    50% {
+        transform: rotate(-10deg) translateY(-20px);
+    }
+
+    100% {
+        transform: rotate(-10deg) translateY(0px);
+    }
+}
+
+.btn {
+    padding: 1.2rem 4rem;
+    font-size: 1.8rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, var(--uno-red), var(--uno-yellow));
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.btn:hover {
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 15px 25px rgba(0, 0, 0, 0.6);
+}
+
+.btn:active {
+    transform: translateY(2px) scale(0.98);
+}
+
+#game-screen {
+    padding: 20px;
+    justify-content: space-between;
+}
+
+.top-row,
+.bottom-row {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 30%;
+}
+
+.ai-info,
+.player-info {
+    font-size: 1.4rem;
+    font-weight: bold;
+    margin: 15px 0;
+    display: flex;
+    gap: 30px;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 10px 25px;
+    border-radius: 30px;
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.3), 0 5px 15px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hand {
+    display: flex;
+    justify-content: center;
+    gap: -45px;
+    max-width: 95vw;
+}
+
+.ai-hand .card {
+    margin-left: -60px;
+    transform: scale(0.65);
+    transition: all 0.3s ease;
+    box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.ai-hand .card:first-child {
+    margin-left: 0;
+}
+
+.player-hand {
+    perspective: 1000px;
+    gap: -30px;
+    margin-top: 15px;
+    transition: all 0.3s ease;
+    flex-wrap: wrap;
+}
+
+.player-hand .card {
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+    position: relative;
+    top: 0;
+}
+
+.player-hand .card:hover {
+    transform: translateY(-30px) scale(1.15);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+    z-index: 50 !important;
+}
+
+.player-hand .card.disabled {
+    filter: brightness(0.6) grayscale(0.5);
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.player-hand .card.disabled:hover {
+    transform: none !important;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.middle-row {
+    flex-grow: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 60px;
+    width: 100%;
+}
+
+.pile {
+    width: var(--card-width);
+    height: var(--card-height);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.deck-pile {
+    box-shadow: -2px -2px 0 #fff, -4px -4px 0 #ccc, -6px -6px 0 #999, -8px -8px 0 #666;
+    border-radius: 12px;
+}
+
+.deck-pile .card {
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.deck-pile .card:hover {
+    transform: scale(1.05) translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+}
+
+.pile-label {
+    position: absolute;
+    bottom: -35px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.8);
+    text-transform: uppercase;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+}
+
+.discard-pile .card {
+    position: absolute;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+}
+
+.play-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+}
+
+.direction-indicator {
+    font-size: 3.5rem;
+    color: rgba(255, 255, 255, 0.6);
+    transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.color-indicator {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    border: 4px solid white;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.6), inset 0 0 10px rgba(0, 0, 0, 0.3);
+    background-color: var(--uno-black);
+    transition: background-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.card {
+    width: var(--card-width);
+    height: var(--card-height);
+    border-radius: 12px;
+    background-color: var(--uno-white);
+    border: 6px solid white;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    width: 130%;
+    height: 150%;
+    background: white;
+    border-radius: 50%;
+    transform: rotate(-30deg);
+    z-index: 1;
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.1);
+}
+
+.card.red {
+    background-color: var(--uno-red);
+}
+
+.card.yellow {
+    background-color: var(--uno-yellow);
+}
+
+.card.green {
+    background-color: var(--uno-green);
+}
+
+.card.blue {
+    background-color: var(--uno-blue);
+}
+
+.card.black {
+    background-color: var(--uno-black);
+}
+
+.card.red::before {
+    box-shadow: inset 0 0 0 5px var(--uno-red);
+}
+
+.card.yellow::before {
+    box-shadow: inset 0 0 0 5px var(--uno-yellow);
+}
+
+.card.green::before {
+    box-shadow: inset 0 0 0 5px var(--uno-green);
+}
+
+.card.blue::before {
+    box-shadow: inset 0 0 0 5px var(--uno-blue);
+}
+
+.card.black::before {
+    box-shadow: inset 0 0 0 5px var(--uno-black);
+}
+
+.card-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+.card.back {
+    background: var(--uno-black);
+}
+
+.card.back::before {
+    box-shadow: inset 0 0 0 5px var(--uno-red);
+    background: var(--uno-black);
+}
+
+.card.back .uno-logo-small {
+    color: var(--uno-yellow);
+    text-shadow: 2px 2px 0 var(--uno-red), -2px -2px 0 var(--uno-blue), 2px -2px 0 var(--uno-green), -2px 2px 0 var(--uno-white);
+    font-size: 2.5rem;
+}
+
+.card-value {
+    font-size: 4.5rem;
+    font-weight: bolder;
+    color: inherit;
+    text-shadow: 3px 3px 0 var(--uno-black);
+    font-style: italic;
+    line-height: 1;
+}
+
+.card.red .card-value {
+    color: var(--uno-red);
+}
+
+.card.yellow .card-value {
+    color: var(--uno-yellow);
+}
+
+.card.green .card-value {
+    color: var(--uno-green);
+}
+
+.card.blue .card-value {
+    color: var(--uno-blue);
+    text-shadow: 3px 3px 0 var(--uno-black);
+}
+
+.card.black .card-value {
+    color: white;
+    text-shadow: 2px 2px 0 black;
+    font-size: 3rem;
+    text-align: center;
+}
+
+.card.black::before {
+    background: var(--uno-black);
+    box-shadow: inset 0 0 0 5px white;
+}
+
+.card-corner {
+    position: absolute;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: white;
+    text-shadow: 1px 1px 0 var(--uno-black);
+    z-index: 3;
+    font-style: italic;
+}
+
+.card-corner.top-left {
+    top: 6px;
+    left: 10px;
+}
+
+.card-corner.bottom-right {
+    bottom: 6px;
+    right: 10px;
+    transform: rotate(180deg);
+}
+
+.uno-logo-small {
+    font-size: 2rem;
+    color: var(--uno-yellow);
+    text-shadow: 1px 1px 0 var(--uno-red), -1px -1px 0 var(--uno-blue), 1px -1px 0 var(--uno-green), -1px 1px 0 var(--uno-black);
+    transform: rotate(-20deg);
+    font-weight: 800;
+    font-style: italic;
+    z-index: 3;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    transition: opacity 0.3s ease;
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background: linear-gradient(135deg, var(--table-light), var(--table-color));
+    padding: 40px;
+    border-radius: 25px;
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+    transform: scale(0.9);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.modal:not(.hidden) .modal-content {
+    transform: scale(1);
+}
+
+.modal-content h2 {
+    margin-bottom: 25px;
+    font-size: 2rem;
+    color: white;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.color-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.color-opt {
+    width: 90px;
+    height: 90px;
+    border-radius: 15px;
+    cursor: pointer;
+    border: 4px solid white;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.3), 0 5px 15px rgba(0, 0, 0, 0.4);
+}
+
+.color-opt:hover {
+    transform: scale(1.15) rotate(5deg);
+    box-shadow: 0 0 25px rgba(255, 255, 255, 0.7);
+}
+
+.color-opt.red {
+    background: radial-gradient(circle at top left, #ff6b6b, var(--uno-red));
+}
+
+.color-opt.yellow {
+    background: radial-gradient(circle at top left, #ffdf00, var(--uno-yellow));
+}
+
+.color-opt.green {
+    background: radial-gradient(circle at top left, #50c878, var(--uno-green));
+}
+
+.color-opt.blue {
+    background: radial-gradient(circle at top left, #4169e1, var(--uno-blue));
+}
+
+.player-controls {
+    position: absolute;
+    right: 5%;
+    bottom: 20%;
+    z-index: 20;
+}
+
+.uno-btn {
+    background: linear-gradient(135deg, #ff0000, #990000);
+    padding: 1rem 2.5rem;
+    font-size: 1.5rem;
+    border: 3px solid white;
+    border-radius: 40px;
+    color: white;
+    font-style: italic;
+    font-weight: 900;
+    text-shadow: 2px 2px 0 black;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+.uno-btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: #444;
+    border-color: #666;
+    pointer-events: none;
+    text-shadow: none;
+}
+
+.uno-btn.active {
+    animation: urgentPulse 0.8s infinite alternate;
+    cursor: pointer;
+}
+
+@keyframes urgentPulse {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.8);
+    }
+
+    100% {
+        transform: scale(1.15);
+        box-shadow: 0 0 25px 15px rgba(255, 0, 0, 0);
+    }
+}
+
+.toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.85);
+    color: white;
+    padding: 18px 40px;
+    border-radius: 50px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    z-index: 1000;
+    transition: opacity 0.3s, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.toast.hidden {
+    opacity: 0;
+    transform: translate(-50%, -50px);
+}
+
+#game-over-title {
+    font-size: 6rem;
+    margin-bottom: 1rem;
+    color: var(--uno-yellow);
+    text-shadow: 4px 4px 0 var(--uno-red);
+}
+
+#game-over-stats {
+    font-size: 2rem;
+    margin-bottom: 3rem;
+    color: #ddd;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+    :root {
+        --card-width: 75px;
+        --card-height: 112px;
+    }
+
+    .logo h1 {
+        font-size: 5rem;
+        margin-bottom: 2rem;
+    }
+
+    .btn {
+        padding: 1rem 2.5rem;
+        font-size: 1.4rem;
+    }
+
+    .ai-info,
+    .player-info {
+        font-size: 1rem;
+        padding: 8px 15px;
+        margin: 10px 0;
+        gap: 15px;
+    }
+
+    .middle-row {
+        gap: 20px;
+    }
+
+    .direction-indicator {
+        font-size: 2rem;
+    }
+
+    .color-indicator {
+        width: 30px;
+        height: 30px;
+    }
+
+    .card-value {
+        font-size: 3rem;
+    }
+
+    .card-corner {
+        font-size: 1rem;
+    }
+
+    .uno-logo-small {
+        font-size: 1.2rem;
+    }
+
+    .card.black .card-value {
+        font-size: 2rem;
+    }
+
+    .player-hand {
+        gap: -50px;
+    }
+
+    .ai-hand .card {
+        margin-left: -50px;
+        transform: scale(0.6);
+    }
+
+    .uno-btn {
+        font-size: 1rem;
+        padding: 0.8rem 1.5rem;
+    }
+
+    .player-controls {
+        right: 2%;
+        bottom: 25%;
+    }
+
+    .pile-label {
+        font-size: 0.7rem;
+        bottom: -20px;
+    }
+
+    #game-over-title {
+        font-size: 4rem;
+    }
+
+    #game-over-stats {
+        font-size: 1.5rem;
+    }
+
+    .color-opt {
+        width: 60px;
+        height: 60px;
+    }
+
+    .modal-content {
+        padding: 25px;
+    }
+
+    .modal-content h2 {
+        font-size: 1.5rem;
+        margin-bottom: 15px;
+    }
+
+    .toast {
+        padding: 12px 25px;
+        font-size: 1.2rem;
+        width: 90%;
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+    :root {
+        --card-width: 55px;
+        --card-height: 82px;
+    }
+
+    .logo h1 {
+        font-size: 3.5rem;
+    }
+
+    .btn {
+        padding: 0.8rem 2rem;
+        font-size: 1.2rem;
+    }
+
+    .card-value {
+        font-size: 2rem;
+    }
+
+    .card-corner {
+        font-size: 0.8rem;
+    }
+
+    .uno-logo-small {
+        font-size: 1rem;
+    }
+
+    .card.black .card-value {
+        font-size: 1.4rem;
+    }
+
+    .ai-info,
+    .player-info {
+        font-size: 0.9rem;
+        padding: 5px 10px;
+        gap: 10px;
+    }
+
+    .ai-hand .card {
+        margin-left: -40px;
+        transform: scale(0.5);
+    }
+
+    .player-hand {
+        gap: -40px;
+    }
+
+    .middle-row {
+        gap: 15px;
+    }
+
+    .play-area {
+        gap: 15px;
+    }
+
+    .direction-indicator {
+        font-size: 1.5rem;
+    }
+
+    .color-indicator {
+        width: 25px;
+        height: 25px;
+        border-width: 2px;
+    }
+
+    .uno-btn {
+        font-size: 0.9rem;
+        padding: 0.6rem 1rem;
+    }
+
+    .player-controls {
+        right: 5px;
+        bottom: 30%;
+    }
+
+    .pile-label {
+        display: none;
+    }
+
+    .toast {
+        font-size: 1rem;
+        padding: 10px 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+    <div id="start-screen" class="screen">
+        <div class="logo">
+            <h1>UNO</h1>
+        </div>
+        <button id="start-btn" class="btn">Play Game</button>
+    </div>
+
+    <div id="game-screen" class="screen hidden">
+        <div class="top-row">
+            <div class="ai-info">
+                <span>🤖 AI Opponent</span>
+                <span id="ai-card-count" class="card-count">Cards: 7</span>
+            </div>
+            <div id="ai-hand" class="hand ai-hand">
+                <!-- AI cards (face down) injected here -->
+            </div>
+        </div>
+
+        <div class="middle-row">
+            <div id="deck" class="pile deck-pile">
+                <div class="card back">
+                    <div class="card-inner">
+                        <div class="uno-logo-small">UNO</div>
+                    </div>
+                </div>
+                <div class="pile-label">Draw Pile</div>
+            </div>
+
+            <div class="play-area">
+                <div class="direction-indicator">
+                    <span id="dir-arrow">↻</span>
+                </div>
+                <div id="color-indicator" class="color-indicator"></div>
+            </div>
+
+            <div id="discard" class="pile discard-pile">
+                <div class="pile-label">Discard</div>
+            </div>
+        </div>
+
+        <div class="bottom-row">
+            <div class="player-controls">
+                <button id="uno-btn" class="btn uno-btn disabled">Call UNO!</button>
+            </div>
+            <div id="player-hand" class="hand player-hand">
+                <!-- Player cards injected here -->
+            </div>
+            <div class="player-info">
+                <span>👤 You</span>
+            </div>
+        </div>
+
+        <div id="color-picker" class="modal hidden">
+            <div class="modal-content">
+                <h2>Choose a Color</h2>
+                <div class="color-options">
+                    <div class="color-opt red" data-color="red"></div>
+                    <div class="color-opt yellow" data-color="yellow"></div>
+                    <div class="color-opt green" data-color="green"></div>
+                    <div class="color-opt blue" data-color="blue"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="message-toast" class="toast hidden">
+            <span id="message-text"></span>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="screen hidden">
+        <h1 id="game-over-title">You Won!</h1>
+        <p id="game-over-stats"></p>
+        <button id="restart-btn" class="btn">Play Again</button>
+    </div>
+
+    <script>
+// --- Game Constants & State ---
+const COLORS = ['red', 'yellow', 'green', 'blue'];
+const VALUES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2'];
+const WILDS = ['wild', 'wild4'];
+
+let deck = [];
+let discardPile = [];
+let playerHand = [];
+let aiHand = [];
+let currentColor = '';
+let isPlayerTurn = true;
+let playerCalledUno = false;
+let aiCalledUno = false;
+let direction = 1; // Used for rotation animation, though functionally acts like skip in 2-player
+let waitingForColor = false;
+let gameOver = false;
+
+// --- DOM Elements ---
+const screens = {
+    start: document.getElementById('start-screen'),
+    game: document.getElementById('game-screen'),
+    gameOver: document.getElementById('game-over-screen')
+};
+
+const ui = {
+    startBtn: document.getElementById('start-btn'),
+    restartBtn: document.getElementById('restart-btn'),
+    playerHand: document.getElementById('player-hand'),
+    aiHand: document.getElementById('ai-hand'),
+    discard: document.getElementById('discard'),
+    deck: document.getElementById('deck'),
+    colorIndicator: document.getElementById('color-indicator'),
+    dirArrow: document.getElementById('dir-arrow'),
+    aiCardCount: document.getElementById('ai-card-count'),
+    unoBtn: document.getElementById('uno-btn'),
+    colorPicker: document.getElementById('color-picker'),
+    colorOpts: document.querySelectorAll('.color-opt'),
+    toast: document.getElementById('message-toast'),
+    messageText: document.getElementById('message-text'),
+    gameOverTitle: document.getElementById('game-over-title'),
+    gameOverStats: document.getElementById('game-over-stats')
+};
+
+// --- Initialization & Flow ---
+ui.startBtn.addEventListener('click', startGame);
+ui.restartBtn.addEventListener('click', startGame);
+ui.deck.addEventListener('click', playerDrawCard);
+ui.unoBtn.addEventListener('click', callUno);
+
+ui.colorOpts.forEach(opt => {
+    opt.addEventListener('click', (e) => {
+        if (!waitingForColor) return;
+        const chosenColor = e.target.dataset.color;
+        ui.colorPicker.classList.add('hidden');
+        waitingForColor = false;
+        currentColor = chosenColor;
+        updateColorIndicator();
+        showToast(`Color changed to ${chosenColor.toUpperCase()}`);
+
+        // Resume game flow after color selection
+        let justPlayed = discardPile[discardPile.length - 1];
+        if (justPlayed.value === 'wild4') {
+            applyDrawPenalty(aiHand, 4);
+            showToast("AI drew 4! Your turn.");
+            isPlayerTurn = true;
+            updateUI();
+        } else {
+            isPlayerTurn = false;
+            updateUI();
+            setTimeout(aiTurn, 1000);
+        }
+    });
+});
+
+function startGame() {
+    screens.start.classList.add('hidden');
+    screens.gameOver.classList.add('hidden');
+    screens.game.classList.remove('hidden');
+
+    // Reset State
+    deck = [];
+    discardPile = [];
+    playerHand = [];
+    aiHand = [];
+    isPlayerTurn = true;
+    playerCalledUno = false;
+    aiCalledUno = false;
+    direction = 1;
+    waitingForColor = false;
+    gameOver = false;
+
+    ui.dirArrow.style.transform = `rotate(0deg)`;
+
+    generateDeck();
+    shuffleDeck();
+    dealCards();
+
+    // Setup first discard
+    let firstCard = deck.pop();
+    // Don't start with a wild or action to keep it simple, if wild just pick random color
+    while (firstCard.color === 'black' || ['skip', 'reverse', 'draw2'].includes(firstCard.value)) {
+        deck.unshift(firstCard);
+        firstCard = deck.pop();
+    }
+    discardPile.push(firstCard);
+    currentColor = firstCard.color;
+
+    updateUI();
+    showToast("Game Started! Your turn.");
+}
+
+function generateDeck() {
+    COLORS.forEach(color => {
+        deck.push({ color, value: '0', id: generateId() });
+        for (let i = 1; i <= 9; i++) {
+            deck.push({ color, value: i.toString(), id: generateId() });
+            deck.push({ color, value: i.toString(), id: generateId() });
+        }
+        ['skip', 'reverse', 'draw2'].forEach(action => {
+            deck.push({ color, value: action, id: generateId() });
+            deck.push({ color, value: action, id: generateId() });
+        });
+    });
+
+    for (let i = 0; i < 4; i++) {
+        deck.push({ color: 'black', value: 'wild', id: generateId() });
+        deck.push({ color: 'black', value: 'wild4', id: generateId() });
+    }
+}
+
+function shuffleDeck() {
+    for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+}
+
+function generateId() {
+    return Math.random().toString(36).substr(2, 9);
+}
+
+function dealCards() {
+    for (let i = 0; i < 7; i++) {
+        playerHand.push(deck.pop());
+        aiHand.push(deck.pop());
+    }
+}
+
+function drawCards(num) {
+    let drawn = [];
+    for (let i = 0; i < num; i++) {
+        if (deck.length === 0) {
+            reshuffleDiscardIntoDeck();
+        }
+        if (deck.length > 0) {
+            drawn.push(deck.pop());
+        }
+    }
+    return drawn;
+}
+
+function reshuffleDiscardIntoDeck() {
+    if (discardPile.length <= 1) return;
+    const topCard = discardPile.pop();
+    deck = [...discardPile];
+    discardPile = [topCard];
+    shuffleDeck();
+    showToast("Deck reshuffled!");
+}
+
+// --- UI Updates ---
+function updateUI() {
+    if (gameOver) return;
+    renderPlayerHand();
+    renderAiHand();
+    renderDiscardPile();
+    updateColorIndicator();
+    updateUnoButton();
+}
+
+function createCardHTML(card, isBack = false) {
+    const el = document.createElement('div');
+    el.className = `card ${isBack ? 'back' : card.color}`;
+    el.dataset.id = card.id;
+
+    if (isBack) {
+        el.innerHTML = `<div class="card-inner"><div class="uno-logo-small">UNO</div></div>`;
+        return el;
+    }
+
+    let displayValue = card.value;
+    if (card.value === 'skip') displayValue = '⊘';
+    if (card.value === 'reverse') displayValue = '⇄';
+    if (card.value === 'draw2') displayValue = '+2';
+    if (card.value === 'wild') displayValue = 'W';
+    if (card.value === 'wild4') displayValue = '+4';
+
+    el.innerHTML = `
+        <div class="card-inner">
+            <span class="card-corner top-left">${displayValue}</span>
+            <span class="card-value">${displayValue}</span>
+            <span class="card-corner bottom-right">${displayValue}</span>
+        </div>
+    `;
+    return el;
+}
+
+function renderPlayerHand() {
+    ui.playerHand.innerHTML = '';
+    playerHand.forEach((card, index) => {
+        const cardEl = createCardHTML(card);
+        // Z-index trick for overlap
+        cardEl.style.zIndex = index + 1;
+
+        if (!isPlayerTurn || (!isValidPlay(card) && isPlayerTurn)) {
+            cardEl.classList.add('disabled');
+        } else {
+            cardEl.addEventListener('click', () => playerPlayCard(card));
+        }
+        ui.playerHand.appendChild(cardEl);
+    });
+}
+
+function renderAiHand() {
+    ui.aiHand.innerHTML = '';
+    ui.aiCardCount.innerText = `Cards: ${aiHand.length}`;
+    aiHand.forEach((card, index) => {
+        const cardEl = createCardHTML(card, true);
+        cardEl.style.zIndex = index + 1;
+        ui.aiHand.appendChild(cardEl);
+    });
+}
+
+function renderDiscardPile() {
+    // Only show top 3 cards in discard to prevent DOM bloat
+    const cardsToShow = discardPile.slice(-3);
+
+    // Keep the pile label structure
+    ui.discard.innerHTML = '<div class="pile-label">Discard</div>';
+
+    cardsToShow.forEach((card, i) => {
+        const cardEl = createCardHTML(card);
+        // Slight randomization in rotation for realistic pile
+        const rotation = (Math.random() * 10 - 5).toFixed(1);
+        cardEl.style.transform = `rotate(${rotation}deg)`;
+        cardEl.style.position = 'absolute';
+        cardEl.style.zIndex = i + 1;
+        ui.discard.appendChild(cardEl);
+    });
+}
+
+function updateColorIndicator() {
+    ui.colorIndicator.style.backgroundColor = `var(--uno-${currentColor.toLowerCase()})`;
+    // Apply special glow for wild black
+    if (currentColor === 'black') {
+        ui.colorIndicator.style.backgroundColor = '#555';
+    }
+}
+
+function updateUnoButton() {
+    if (playerHand.length <= 2 && !playerCalledUno && isPlayerTurn) {
+        ui.unoBtn.classList.remove('disabled');
+        ui.unoBtn.classList.add('active');
+    } else {
+        ui.unoBtn.classList.add('disabled');
+        ui.unoBtn.classList.remove('active');
+    }
+}
+
+function showToast(msg) {
+    ui.messageText.innerText = msg;
+    ui.toast.classList.remove('hidden');
+    clearTimeout(ui.toast.timeout);
+    ui.toast.timeout = setTimeout(() => {
+        ui.toast.classList.add('hidden');
+    }, 2500);
+}
+
+// --- Game Logic ---
+function isValidPlay(card) {
+    const topCard = discardPile[discardPile.length - 1];
+    if (card.color === 'black') return true; // Wilds are always valid
+    if (card.color === currentColor) return true; // Matches current color
+    if (card.value === topCard.value) return true; // Matches number/symbol
+    return false;
+}
+
+function callUno() {
+    if (playerHand.length <= 2 && !playerCalledUno) {
+        playerCalledUno = true;
+        showToast("You called UNO!");
+        updateUnoButton();
+    }
+}
+
+// --- Player Turn ---
+function playerDrawCard() {
+    if (!isPlayerTurn || waitingForColor) return;
+
+    // Check if player HAS valid moves. Some rules say you can draw even if you have valid, 
+    // but usually if you draw, you can play it. Let's strictly just draw 1 and see if verifiable to play.
+    const drawn = drawCards(1);
+    if (drawn.length > 0) {
+        playerHand.push(drawn[0]);
+        showToast("You drew a card.");
+
+        // Let player play it if valid, else next turn.
+        // For simplicity: If drawn card is valid, play it automatically or keep turn. 
+        // Let's just pass turn to AI if it's not valid, or if player drawn. Wait, standard Uno rule:
+        // You draw 1. If it's valid, you CAN play it. Otherwise, turn ends.
+
+        updateUI();
+        if (!isValidPlay(drawn[0])) {
+            isPlayerTurn = false;
+            updateUI(); // Disable hand
+            setTimeout(aiTurn, 1000);
+        } else {
+            // Player keeps turn to play the drawn card
+            showToast("You can play the drawn card!");
+        }
+    }
+}
+
+function playerPlayCard(card) {
+    if (!isPlayerTurn || waitingForColor) return;
+
+    // Check UNO penalty: if player has 2 cards, plays 1, and didn't call Uno -> Penalty
+    if (playerHand.length === 2 && !playerCalledUno) {
+        showToast("Forgot to call UNO! +2 Cards");
+        const penalty = drawCards(2);
+        playerHand.push(...penalty);
+    }
+
+    // Remove from hand
+    playerHand = playerHand.filter(c => c.id !== card.id);
+    playCardCommon(card, true);
+}
+
+function playCardCommon(card, isPlayer) {
+    discardPile.push(card);
+
+    if (card.color !== 'black') {
+        currentColor = card.color;
+    }
+
+    updateUI();
+    checkWinCondition();
+    if (gameOver) return;
+
+    if (isPlayer) {
+        isPlayerTurn = false;
+
+        if (card.color === 'black') {
+            waitingForColor = true;
+            ui.colorPicker.classList.remove('hidden');
+            return; // turn ends after color selected in the event listener
+        } else {
+            handleActionCards(card, isPlayer);
+        }
+    } else {
+        if (card.color === 'black') {
+            // AI chooses color
+            currentColor = determineAIColor();
+            updateColorIndicator();
+            showToast(`AI chose ${currentColor.toUpperCase()}`);
+            handleActionCards(card, isPlayer);
+        } else {
+            handleActionCards(card, isPlayer);
+        }
+    }
+}
+
+function handleActionCards(card, playedByPlayer) {
+    let skipNext = false;
+
+    if (card.value === 'skip' || card.value === 'reverse') {
+        // In 2-player, reverse acts as a skip
+        skipNext = true;
+        direction *= -1;
+        ui.dirArrow.style.transform = `rotate(${direction === 1 ? 0 : 180}deg)`;
+        showToast(playedByPlayer ? "You skipped AI's turn!" : "AI skipped your turn!");
+    } else if (card.value === 'draw2') {
+        skipNext = true;
+        applyDrawPenalty(playedByPlayer ? aiHand : playerHand, 2);
+        showToast(playedByPlayer ? "AI drew 2 cards!" : "You draw 2 cards!");
+    } else if (card.value === 'wild4') {
+        skipNext = true;
+        applyDrawPenalty(playedByPlayer ? aiHand : playerHand, 4);
+        showToast(playedByPlayer ? "AI drew 4 cards!" : "You draw 4 cards!");
+    }
+
+    if (playedByPlayer) {
+        if (skipNext) {
+            // Player gets another turn
+            isPlayerTurn = true;
+            updateUI();
+            showToast("Your turn again!");
+        } else {
+            // AI's turn
+            setTimeout(aiTurn, 1000);
+        }
+    } else {
+        if (skipNext) {
+            // AI gets another turn
+            setTimeout(aiTurn, 1500);
+        } else {
+            // Player's turn
+            isPlayerTurn = true;
+            // Reset player Uno status for next time they reach 2 cards
+            if (playerHand.length > 1) playerCalledUno = false;
+            updateUI();
+            showToast("Your turn!");
+        }
+    }
+}
+
+function applyDrawPenalty(hand, num) {
+    const drawn = drawCards(num);
+    hand.push(...drawn);
+    updateUI();
+}
+
+// --- AI Logic ---
+function aiTurn() {
+    if (gameOver) return;
+
+    // AI Uno Logic
+    if (aiHand.length === 2) {
+        aiCalledUno = true;
+        showToast("AI calls UNO!");
+    }
+
+    // Find valid cards
+    const validCards = aiHand.filter(c => isValidPlay(c));
+
+    if (validCards.length > 0) {
+        // Simple AI: prioritize color match, then number match, then action, then wild
+        let chosenCard = validCards.find(c => c.color === currentColor);
+        if (!chosenCard) chosenCard = validCards.find(c => c.value === discardPile[discardPile.length - 1].value);
+        if (!chosenCard) chosenCard = validCards[0]; // fallbacks to wilds
+
+        aiHand = aiHand.filter(c => c.id !== chosenCard.id);
+        playCardCommon(chosenCard, false);
+    } else {
+        // Draw card
+        const drawn = drawCards(1);
+        if (drawn.length > 0) {
+            aiHand.push(drawn[0]);
+            showToast("AI drew a card.");
+            updateUI();
+
+            // Check if drawn card is playable
+            if (isValidPlay(drawn[0])) {
+                setTimeout(() => {
+                    aiHand = aiHand.filter(c => c.id !== drawn[0].id);
+                    playCardCommon(drawn[0], false);
+                }, 1000);
+            } else {
+                isPlayerTurn = true;
+                if (playerHand.length > 1) playerCalledUno = false;
+                updateUI();
+                showToast("Your turn!");
+            }
+        }
+    }
+}
+
+function determineAIColor() {
+    // Count colors in AI hand to pick the one it has the most of
+    const colorCounts = { red: 0, yellow: 0, green: 0, blue: 0 };
+    aiHand.forEach(card => {
+        if (card.color !== 'black') {
+            colorCounts[card.color]++;
+        }
+    });
+
+    let maxColor = 'red';
+    let max = -1;
+    for (const [color, count] of Object.entries(colorCounts)) {
+        if (count > max) {
+            max = count;
+            maxColor = color;
+        }
+    }
+    return maxColor;
+}
+
+// --- End Game ---
+function checkWinCondition() {
+    if (playerHand.length === 0) {
+        gameOver = true;
+        showGameOver(true);
+    } else if (aiHand.length === 0) {
+        gameOver = true;
+        showGameOver(false);
+    }
+}
+
+function showGameOver(playerWon) {
+    screens.game.classList.add('hidden');
+    screens.gameOver.classList.remove('hidden');
+
+    ui.gameOverTitle.innerText = playerWon ? "You Won!" : "AI Won!";
+    ui.gameOverTitle.style.color = playerWon ? "var(--uno-green)" : "var(--uno-red)";
+
+    // Add realistic uno win sound simulation (we just show text since no audio assets)
+    ui.gameOverTitle.style.animation = "float 2s ease-in-out infinite";
+
+    ui.gameOverStats.innerText = `AI had ${aiHand.length} cards left.`;
+}
+
+</script>
+</body>
+
+</html>
